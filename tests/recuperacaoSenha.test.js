@@ -1,5 +1,8 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import request from 'supertest';
+import { criarApp } from '../src/app.js';
+import { conectarBanco } from '../src/database/conexao.js';
 import { CODIGO_RECUPERACAO, LIMITE_REQUISICOES } from '../src/config/constants.js';
 import { USUARIO, codigoDiferenteDe, criarAmbienteDeTeste } from './helpers.js';
 
@@ -155,5 +158,48 @@ describe('Redefinir senha', () => {
 
     assert.equal(comCodigoAntigo.status, 400);
     assert.equal(comCodigoNovo.status, 200);
+  });
+});
+
+describe('Rota auxiliar de desenvolvimento (/dev/codigo-recuperacao)', () => {
+  it('não fica disponível quando emDesenvolvimento é false (produção)', async () => {
+    const ambiente = criarAmbienteDeTeste();
+    await ambiente.cadastrar();
+    await ambiente.solicitarRecuperacao(USUARIO.email);
+
+    const resposta = await ambiente.api
+      .get('/dev/codigo-recuperacao')
+      .query({ email: USUARIO.email });
+
+    assert.equal(resposta.status, 404);
+  });
+
+  it('retorna o código gerado quando emDesenvolvimento é true sem alterar /recuperar-senha', async () => {
+    const db = conectarBanco(':memory:');
+    const emailsEnviados = [];
+    const emailService = {
+      async enviarCodigoRecuperacao(mensagem) {
+        emailsEnviados.push(mensagem);
+      },
+    };
+    const api = request(criarApp({ db, emailService, emDesenvolvimento: true }));
+
+    await api.post('/usuarios').send(USUARIO);
+    const existente = await api.post('/recuperar-senha').send({ email: USUARIO.email });
+    const inexistente = await api.post('/recuperar-senha').send({ email: 'ninguem@exemplo.com' });
+
+    assert.equal(existente.status, 200);
+    assert.deepEqual(inexistente.body, existente.body);
+
+    const consulta = await api
+      .get('/dev/codigo-recuperacao')
+      .query({ email: USUARIO.email });
+    assert.equal(consulta.status, 200);
+    assert.equal(consulta.body.codigo, emailsEnviados.at(-1).codigo);
+
+    const semCodigo = await api
+      .get('/dev/codigo-recuperacao')
+      .query({ email: 'ninguem@exemplo.com' });
+    assert.equal(semCodigo.status, 404);
   });
 });

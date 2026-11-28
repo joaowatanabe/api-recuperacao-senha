@@ -6,6 +6,7 @@ import { criarApp } from './app.js';
 const app = criarApp({
   db: conectarBanco(config.caminhoBanco),
   emailService: criarEmailService(config.email),
+  emDesenvolvimento: config.ambiente === 'development',
 });
 
 app.listen(config.porta, () => {
