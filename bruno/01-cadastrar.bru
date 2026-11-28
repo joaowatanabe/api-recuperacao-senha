@@ -1,5 +1,5 @@
 meta {
-  name: 1 - Cadastrar usuário
+  name: 1 - Cadastrar usuário (201)
   type: http
   seq: 1
 }
@@ -16,6 +16,11 @@ body:json {
     "email": "{{email}}", 
     "senha": "{{senha}}"
   }
+}
+
+script:pre-request {
+  const sufixo = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  bru.setVar("email", `joao+${sufixo}@exemplo.com`);
 }
 
 assert {

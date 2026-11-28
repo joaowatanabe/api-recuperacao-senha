@@ -1,5 +1,5 @@
 meta {
-  name: 8 - Login com a senha nova
+  name: 8 - Login com a senha nova (200)
   type: http
   seq: 8
 }
@@ -22,5 +22,7 @@ assert {
 }
 
 script:post-response {
-  bru.setVar("token", res.body.token);
+  if (res.body?.token) {
+    bru.setVar("token", res.body.token);
+  }
 }
