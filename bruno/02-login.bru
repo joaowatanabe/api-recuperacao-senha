@@ -1,5 +1,5 @@
 meta {
-  name: 2 - Login
+  name: 2 - Login (200)
   type: http
   seq: 2
 }
@@ -22,5 +22,7 @@ assert {
 }
 
 script:post-response {
-  bru.setVar("token", res.body.token);
+  if (res.body?.token) {
+    bru.setVar("token", res.body.token);
+  }
 }

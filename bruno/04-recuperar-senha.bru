@@ -1,5 +1,5 @@
 meta {
-  name: 4 - Solicitar recuperação
+  name: 4 - Solicitar recuperação (200)
   type: http
   seq: 4
 }
@@ -18,4 +18,19 @@ body:json {
 
 assert {
   res.status: eq 200
+}
+
+script:post-response {
+  if (res.status === 200) {
+    const baseUrl = bru.getEnvVar("baseUrl");
+    const email = bru.getVar("email") || bru.getEnvVar("email");
+    const resp = await bru.sendRequest({
+      method: "GET",
+      url: `${baseUrl}/dev/codigo-recuperacao`,
+      params: { email },
+    });
+    if (resp?.data?.codigo) {
+      bru.setVar("codigo", resp.data.codigo);
+    }
+  }
 }
